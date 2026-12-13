@@ -1,0 +1,106 @@
+name: Test
+
+# Runs on every push to main and on pull requests, and release.yml calls it
+# before building anything, so a tag whose tests fail on any system publishes
+# nothing. Same shape as gtrack's ci.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Ref to test; the caller's own when empty"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# A newer push makes the older run's answer irrelevant. Called from a release,
+# github.workflow is "Release", and those runs are never cancelled.
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'Test' }}
+
+jobs:
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      # Report every system's verdict, not just the first to fail.
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: Linux x86_64 }
+          - { os: macos-15, name: macOS arm64 }
+          - { os: windows-latest, name: Windows x86_64 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      # As in release.yml, plus a Secret Service (gnome-keyring), its client
+      # (secret-tool) and a session bus for the credential store test.
+      - name: Install Tauri system deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libsecret-1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxdo-dev \
+            build-essential \
+            curl wget file \
+            dbus gnome-keyring libsecret-tools
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: test-${{ matrix.os }}
+
+      - name: Install npm deps
+        run: npm ci
+
+      # Typechecks, and must come before cargo: tauri's build script needs ../dist.
+      - name: Typecheck + frontend build
+        run: npm run build
+
+      - name: Frontend tests
+        run: npm test
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --locked --all-targets
+
+      # Ignored by default because it writes a throwaway entry to the real
+      # credential store.
+      - name: Credential store test
+        if: runner.os != 'Linux'
+        working-directory: src-tauri
+        run: cargo test --locked --lib -- --ignored
+
+      - name: Credential store test (Secret Service)
+        if: runner.os == 'Linux'
+        working-directory: src-tauri
+        run: |
+          dbus-run-session -- bash -ec '
+            printf "\n" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            cargo test --locked --lib -- --ignored
+          '

@@ -2,13 +2,13 @@ name: Release
 
 # Fires on any pushed tag starting with `v` (e.g. v0.1.0, v0.2.0-beta) and
 # can also be kicked off manually via the Actions tab. Produces a GitHub
-# Release with a .deb for Linux x86_64 and a .dmg for macOS arm64.
+# Release with a .deb for Linux x86_64, a .dmg for macOS arm64 and an NSIS
+# installer for Windows x86_64.
 #
-# Two jobs rather than one because a Tauri app cannot be cross-compiled
-# between them: the Linux build needs WebKit2GTK and the macOS build needs
-# the system WebKit, each present only on its own runner. The Linux job
-# creates the release and owns its name and notes; the macOS job waits for
-# it and only appends its .dmg.
+# test.yml runs first, on all three systems; if any fails, nothing is built or
+# published. One build job per system because a Tauri app cannot be
+# cross-compiled between them. The Linux job creates the release and owns its
+# name and notes; the other two wait for it and only append their file.
 
 on:
   push:
@@ -24,8 +24,16 @@ permissions:
   contents: write
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ github.event.inputs.tag || github.ref }}
+
   build-linux-x86_64:
     name: Build Linux x86_64
+    needs: test
     runs-on: ubuntu-22.04
     steps:
       # Action versions below run on the Node 24 Actions runtime

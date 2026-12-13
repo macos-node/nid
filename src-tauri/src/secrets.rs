@@ -89,6 +89,20 @@ mod tests {
                 .unwrap();
             assert!(out.status.success(), "entry is not in the real Keychain");
         }
+        #[cfg(target_os = "linux")]
+        {
+            let out = std::process::Command::new("secret-tool")
+                .args(["lookup", "service", SERVICE_DEV, "username", account])
+                .output()
+                .unwrap();
+            assert_eq!(out.stdout, b"not-a-real-key", "entry is not in the Secret Service");
+        }
+        #[cfg(windows)]
+        {
+            let out = std::process::Command::new("cmdkey").arg("/list").output().unwrap();
+            let list = String::from_utf8_lossy(&out.stdout);
+            assert!(list.contains(account), "entry is not in Credential Manager");
+        }
         delete(account).unwrap();
         assert!(get(account).is_err());
     }
