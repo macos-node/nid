@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=nid
+GenericName=Nostr Identity Tool
+Comment=Scan an npub, republish its events and publish its profile (n-suite)
+Exec=@BINDIR@/nid
+Icon=@ICONDIR@/nid.svg
+Terminal=false
+Categories=Network;
+Keywords=nostr;npub;relay;profile;republish;ndisc;
+StartupNotify=true

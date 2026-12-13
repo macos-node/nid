@@ -1,0 +1,31 @@
+[package]
+name = "nid"
+version = "0.1.0"
+description = "Nostr identity tool for the n-suite: npub scan, event republisher, profile publisher"
+authors = ["macos-node"]
+edition = "2021"
+
+[lib]
+# The `_lib` suffix keeps the lib name distinct from the bin name on Windows,
+# see https://github.com/rust-lang/cargo/issues/8519
+name = "nid_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+# preserve_order: a kind:0 we re-sign keeps its fields in the order it had.
+serde_json = { version = "1", features = ["preserve_order"] }
+# Protocol types, keys and signing only. Relay traffic is the webview's job, as
+# it is in the blst and npub web apps this came from, so no nostr-sdk.
+nostr = { version = "0.45", features = ["std", "rand", "os-rng"] }
+# Secret keys live in the OS keychain, never on disk and never in the webview.
+# Default `v1` feature pulls the native store per platform.
+keyring = "4"
+
+[dev-dependencies]
+tauri = { version = "2", features = ["test"] }

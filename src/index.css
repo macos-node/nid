@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* The three suite themes, taken from glmps (shared verbatim across its forks).
+   mono is the default; clicking the wordmark cycles. Status colours (emerald,
+   yellow, red) are fixed and sit outside theming — ndisc SUITE.md. */
+@layer base {
+  .theme-fizx {
+    --background: 215 28% 7%;
+    --foreground: 210 40% 98%;
+    --card: 215 22% 10%;
+    --primary: 158 64% 52%;
+    --muted: 215 18% 14%;
+    --muted-foreground: 215 12% 55%;
+    --accent: 263 89% 75%;
+    --border: 215 15% 15%;
+  }
+
+  .theme-upleb {
+    --background: 215 28% 7%;
+    --foreground: 210 40% 98%;
+    --card: 215 22% 10%;
+    --primary: 15 100% 64%;
+    --muted: 215 18% 14%;
+    --muted-foreground: 215 12% 55%;
+    --accent: 35 100% 64%;
+    --border: 215 15% 15%;
+  }
+
+  .theme-mono {
+    --background: 240 6% 4%;
+    --foreground: 240 8% 95%;
+    --card: 240 5% 7%;
+    --primary: 240 6% 92%;
+    --muted: 240 5% 14%;
+    --muted-foreground: 240 4% 52%;
+    --accent: 240 5% 80%;
+    --border: 240 5% 15%;
+  }
+
+  :root {
+    color-scheme: dark;
+  }
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}
+
+@keyframes titleLetterIn {
+  from { transform: translateX(-80px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
