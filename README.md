@@ -49,6 +49,16 @@ make check
 npm test && (cd src-tauri && cargo test)
 ```
 
+## Download
+
+[Releases](https://github.com/macos-node/nid/releases) carry a `.deb` (Linux
+x86_64), a `.dmg` (macOS, Apple silicon) and an installer for Windows x86_64.
+
+They are unsigned. macOS blocks the first launch until you allow it under System
+Settings, Privacy & Security, or run
+`xattr -dr com.apple.quarantine /Applications/nid.app`. Windows may show a
+SmartScreen warning.
+
 ## Install on macOS
 
 ```bash
