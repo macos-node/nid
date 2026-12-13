@@ -1,5 +1,5 @@
 // Pieces shared by the three sections, lifted from the blst and npub web apps.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { useNip11 } from "../lib/nip11";
 import { host, normalizeRelay, type ReadStatus, type TargetStatus } from "../lib/relay";
@@ -196,12 +196,14 @@ export function RelayList({ relays, onChange, status, suggestions = [], note }: 
 }
 
 /** The npub / hex field both headers use, with its state on the right. */
-export function KeyField({ value, onChange, valid, disabled, hint }: {
+export function KeyField({ value, onChange, valid, disabled, hint, aside }: {
   value: string;
   onChange: (v: string) => void;
   valid: boolean;
   disabled?: boolean;
   hint?: ReactNode;
+  /** Shown after the hint, such as a copy button. */
+  aside?: ReactNode;
 }) {
   return (
     <div className="flex-1 min-w-0 flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded border bg-black/60 border-border focus-within:border-primary/50 transition-colors">
@@ -217,6 +219,52 @@ export function KeyField({ value, onChange, valid, disabled, hint }: {
       <span className={cn("shrink-0 font-mono text-[11px]", valid ? "text-emerald-400" : value.trim() ? "text-red-400/80" : "text-muted-foreground/40")}>
         {hint ?? (valid ? "✓ valid" : value.trim() ? "not an npub" : "")}
       </span>
+      {aside}
+    </div>
+  );
+}
+
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    const t = setTimeout(() => setResult(null), 1500);
+    return () => clearTimeout(t);
+  }, [result]);
+  return (
+    <button
+      type="button"
+      onClick={() => navigator.clipboard.writeText(value).then(() => setResult("copied"), () => setResult("failed"))}
+      aria-label={`Copy ${label}`}
+      title={`Copy ${label}`}
+      className={cn(
+        "shrink-0 w-12 text-right font-mono text-[10px] transition-colors",
+        result === "copied" ? "text-emerald-400" : result === "failed" ? "text-red-400" : "text-muted-foreground/70 hover:text-primary",
+      )}
+    >
+      {result ?? "copy"}
+    </button>
+  );
+}
+
+/** Read-only partner to KeyField: the same key in its other form. */
+export function TwinField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded border bg-black/30 border-border/60 focus-within:border-primary/50 transition-colors">
+      <input
+        readOnly
+        value={value}
+        onFocus={(e) => e.target.select()}
+        placeholder="the same key as hex or npub"
+        aria-label={value ? `same key as ${label}` : "same key in the other format"}
+        className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono text-[11px] text-muted-foreground placeholder:text-muted-foreground/40"
+      />
+      {value && (
+        <>
+          <span className="shrink-0 font-mono text-[11px] text-muted-foreground/60">{label}</span>
+          <CopyButton value={value} label={label} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isNewer, nextUntil, normalizeRelay, type NostrEvent } from "./relay";
-import { parseProfile, toHex, toNpub } from "./nostr";
+import { nprofileEncode } from "nostr-tools/nip19";
+import { parseProfile, toHex, toNpub, twins } from "./nostr";
 
 const ev = (over: Partial<NostrEvent>): NostrEvent => ({
   id: "b", pubkey: "", created_at: 10, kind: 0, tags: [], content: "{}", sig: "", ...over,
@@ -41,6 +42,15 @@ describe("keys", () => {
   it("round-trips npub and hex", () => {
     expect(toHex(toNpub(hex))).toBe(hex);
     expect(toHex(hex.toUpperCase())).toBe(hex);
+  });
+  it("gives each form its twin", () => {
+    const npub = toNpub(hex);
+    expect(twins(npub)).toEqual([{ label: "hex", value: hex }]);
+    expect(twins(`nostr:${npub}`)).toEqual([{ label: "hex", value: hex }]);
+    expect(twins(hex)).toEqual([{ label: "npub", value: npub }]);
+    expect(twins(hex.toUpperCase())).toEqual([{ label: "npub", value: npub }]);
+    expect(twins(nprofileEncode({ pubkey: hex })).map((t) => t.value)).toEqual([npub, hex]);
+    expect(twins("npub1nope")).toEqual([]);
   });
   it("rejects a typo and an nsec", () => {
     expect(toHex(toNpub(hex).slice(0, -1) + "x")).toBeNull();

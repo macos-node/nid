@@ -18,6 +18,8 @@ in the OS keychain.
 
 ## How it behaves
 
+- **npub shows a key both ways.** Enter an npub or hex and the other appears
+  beneath it, each with a copy button.
 - **One read list.** The relays npub scans are the ones blst ingests from and
   nprofile retrieves from. blst and nprofile each have their own target list.
 - **blst counts what a relay accepted**, not what was sent. It waits out

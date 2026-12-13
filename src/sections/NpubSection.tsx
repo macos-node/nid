@@ -1,10 +1,10 @@
 // npub: look a key up, and count what each relay holds by it, kind by kind.
 import { useEffect, useRef, useState } from "react";
-import { HeaderCard, KeyField, RelayList, Section, StatusDot, BTN, BTN_PRIMARY } from "../components/ui";
+import { CopyButton, HeaderCard, KeyField, RelayList, Section, StatusDot, TwinField, BTN, BTN_PRIMARY } from "../components/ui";
 import { ProfileCard, ProfileSkeleton } from "../components/ProfileCard";
 import { cn } from "../lib/cn";
 import { kindName } from "../lib/kinds";
-import { day, parseProfile, relativeTime, toHex, toNpub, type Profile } from "../lib/nostr";
+import { day, parseProfile, relativeTime, toHex, toNpub, twins, type Profile } from "../lib/nostr";
 import { fetchLatest, host, readRelay, type NostrEvent, type ReadStatus } from "../lib/relay";
 import { useSnapshot } from "../lib/useSnapshot";
 
@@ -59,6 +59,7 @@ export function NpubSection({ relays, onRelays, selected, colors, remembered, on
   useEffect(() => () => abort.current?.abort(), []);
 
   const hex = toHex(query);
+  const others = twins(query);
   const scanning = view.relays.some((r) => r.status === "connecting" || r.status === "on");
 
   const start = (author: string) => {
@@ -117,14 +118,24 @@ export function NpubSection({ relays, onRelays, selected, colors, remembered, on
     <div className="space-y-8">
       <HeaderCard title="npub" role="lookup" colors={colors}>
         <form
-          className="px-3 py-1.5 flex items-center gap-1.5"
+          className="px-3 py-1.5 flex items-start gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             if (scanning) stop();
             else if (hex) start(hex);
           }}
         >
-          <KeyField value={query} onChange={setQuery} valid={hex !== null} disabled={scanning} hint={scanning ? <span className="text-primary/60 animate-pulse">scanning…</span> : undefined} />
+          <div className="flex-1 min-w-0 space-y-1.5">
+            <KeyField
+              value={query}
+              onChange={setQuery}
+              valid={hex !== null}
+              disabled={scanning}
+              hint={scanning ? <span className="text-primary/60 animate-pulse">scanning…</span> : undefined}
+              aside={hex && <CopyButton value={query.trim()} label="what you entered" />}
+            />
+            {others.length > 0 ? others.map((t) => <TwinField key={t.label} {...t} />) : <TwinField label="" value="" />}
+          </div>
           {hex && onRemember && !remembered(hex) && (
             <button type="button" onClick={() => onRemember(hex)} title="Add this npub to Keys" className={cn(BTN_PRIMARY, "border-border text-muted-foreground hover:text-primary")}>remember</button>
           )}

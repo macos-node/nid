@@ -19,6 +19,17 @@ export function toNpub(hex: string): string {
   return npubEncode(hex);
 }
 
+/** The key's other form: hex for an npub, npub for a hex. An nprofile is neither, so it gets both. */
+export function twins(input: string): { label: "npub" | "hex"; value: string }[] {
+  const hex = toHex(input);
+  if (!hex) return [];
+  const typed = input.trim().replace(/^nostr:/, "").toLowerCase();
+  return [
+    { label: "npub" as const, value: toNpub(hex) },
+    { label: "hex" as const, value: hex },
+  ].filter((t) => t.value !== typed);
+}
+
 export function shortNpub(npub: string): string {
   return `${npub.slice(0, 10)}…${npub.slice(-6)}`;
 }
