@@ -142,7 +142,7 @@ export default function App() {
             <NprofileSection {...read} targets={relays.profileTargets} onTargets={(r) => setRelays({ profileTargets: r })} selected={active} identities={identities} colors={colors} onPublished={onPublished} />
           </div>
           <div hidden={tab !== "tools"}>
-            <ToolsSection colors={colors} />
+            <ToolsSection colors={colors} relays={relays.read} />
           </div>
         </div>
       </main>

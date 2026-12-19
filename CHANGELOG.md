@@ -6,6 +6,9 @@
   throwaway keys: nsec, npub and hex, each with a copy button. Nothing is saved.
 - **Decode** reads an npub, nprofile, note, nevent, naddr, hex, or a link holding
   one. **Encode** makes an nprofile, nevent or naddr, with relay hints.
+- **Inspect** takes an event as JSON, or fetches one by nevent, naddr or id. It
+  lays it out, says whether the id and signature hold up and if not what is
+  wrong, and shows which relays have it.
 
 ## 0.1.0 (2026-12-13)
 

@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { BTN, BTN_PRIMARY, CopyButton, HeaderCard, Section } from "../components/ui";
 import { DecodePanel, EncodePanel } from "./CodesPanel";
+import { InspectPanel } from "./InspectPanel";
 import { makeThrowaway, type ThrowawayKey } from "../lib/throwaway";
 
-export function ToolsSection({ colors }: { colors: [string, string] }) {
+export function ToolsSection({ colors, relays }: { colors: [string, string]; relays: string[] }) {
   return (
     <div className="space-y-8">
       <HeaderCard title="tools" role="for testing" colors={colors}>
@@ -15,6 +16,7 @@ export function ToolsSection({ colors }: { colors: [string, string] }) {
         <DecodePanel />
         <EncodePanel />
       </div>
+      <InspectPanel relays={relays} />
     </div>
   );
 }

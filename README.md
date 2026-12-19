@@ -11,7 +11,7 @@ adds a profile publisher.
 | **npub** | Looks up a profile and counts every event each relay holds for it, by kind | no |
 | **blst** | Republishes those events from the source relays to the target relays, filtered by kind | no |
 | **nprofile** | Retrieves a profile, edits its picture, description and url, and publishes it | to edit; republishing unchanged needs none |
-| **tools** | Makes throwaway keys for testing other apps, and decodes and encodes nprofile, nevent and naddr codes | no |
+| **tools** | Makes throwaway keys for testing other apps, decodes and encodes nprofile, nevent and naddr codes, and inspects an event and its signature | no |
 
 **Keys** (top right) lists remembered npubs. Choosing one fills in npub,
 blst and nprofile. An npub can be remembered on its own, or with its nsec, which is stored
@@ -31,6 +31,8 @@ in the OS keychain.
 - **The nsec never goes back to the window.** It is read in Rust, only to sign a
   profile.
 
+- **The inspector checks an event itself**, rather than trusting the relay it came
+  from. Fetching asks the read relays and up to five named in the code.
 - **Throwaway keys are never saved.** They are made in the window, shown in
   full, and forgotten when nid closes. They don't touch the keychain.
 

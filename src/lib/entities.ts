@@ -4,7 +4,7 @@ import { decode, naddrEncode, neventEncode, nprofileEncode, npubEncode } from "n
 import { getPublicKey } from "nostr-tools/pure";
 import { kindName } from "./kinds";
 import { toHex } from "./nostr";
-import { normalizeRelay } from "./relay";
+import { normalizeRelay, type Filter } from "./relay";
 
 export type Field = { label: string; value: string; hint?: string };
 export type Decoded = { type: string; what: string; fields: Field[]; note?: string };
@@ -22,8 +22,60 @@ const relayFields = (relays: string[] = []): Field[] => relays.map((value) => ({
 
 /** Replaceable kinds are one per author; addressable ones add an identifier. */
 const replaceable = (k: number) => k === 0 || k === 3 || (k >= 10000 && k < 20000);
-const addressable = (k: number) => k >= 30000 && k < 40000;
+export const addressable = (k: number) => k >= 30000 && k < 40000;
 export const hasAddress = (k: number) => replaceable(k) || addressable(k);
+
+const COORDINATE = /^(\d+):([0-9a-f]{64}):(.*)$/is;
+
+/** The first code in `s`, with the checks nostr-tools leaves out. */
+function readCode(s: string): Result<ReturnType<typeof decode>> | null {
+  const code = CODE.exec(s)?.[0];
+  if (!code) return null;
+  // bech32 may be all upper case, as QR codes have it, but never mixed.
+  const lower = code === code.toUpperCase() ? code.toLowerCase() : code;
+  let d: ReturnType<typeof decode>;
+  try {
+    d = decode(lower);
+  } catch {
+    return { error: "not a valid code: it may be mistyped or cut short" };
+  }
+  // nostr-tools checks the lengths inside the longer forms, but not of these.
+  const bare = d.type === "nsec" ? d.data.length * 2 : typeof d.data === "string" ? d.data.length : 64;
+  if (bare !== 64) return { error: `not a valid ${d.type}: it holds the wrong number of bytes` };
+  return { ok: d };
+}
+
+/** What to ask relays for, and the relays the code itself names. */
+export type Target = { filter: Filter; relays: string[] };
+
+/** The event a code points at: a nevent, note, naddr, `a` tag or hex id. */
+export function eventTarget(input: string): Result<Target> | null {
+  const s = input.trim();
+  if (!s) return null;
+  const byId = (id: string, relays: string[] = []) => ({ ok: { filter: { ids: [id] }, relays: hints(relays) } });
+  const byAddress = (kind: number, pubkey: string, identifier: string, relays: string[] = []) => ({
+    ok: { filter: { kinds: [kind], authors: [pubkey], ...(addressable(kind) ? { "#d": [identifier] } : {}) }, relays: hints(relays) },
+  });
+
+  if (HEX64.test(s)) return byId(s.toLowerCase());
+  const at = COORDINATE.exec(s);
+  if (at) {
+    const kind = Number(at[1]);
+    return hasAddress(kind) ? byAddress(kind, at[2].toLowerCase(), at[3]) : { error: `kind ${at[1]} has no address` };
+  }
+  const read = readCode(s);
+  if (!read) return { error: "paste an event, or a nevent, naddr or event id to fetch" };
+  if ("error" in read) return read;
+  const d = read.ok;
+  if (d.type === "note") return byId(d.data);
+  if (d.type === "nevent") return byId(d.data.id, d.data.relays);
+  if (d.type === "naddr") return byAddress(d.data.kind, d.data.pubkey, d.data.identifier, d.data.relays);
+  if (d.type === "nsec") return { error: "that is a secret key, not an event" };
+  return { error: `${d.type} names a person, not an event` };
+}
+
+/** A code can name any number of relays, and any address: keep a few real ones. */
+const hints = (relays: string[]) => [...new Set(relays.map(normalizeRelay).filter((r) => r !== null))].slice(0, 5);
 
 /** Whatever was pasted: a bare code, a nostr: link, a web address holding one,
     a coordinate, or hex. */
@@ -46,7 +98,7 @@ export function decodeEntity(input: string): Result<Decoded> | null {
     };
   }
 
-  const at = /^(\d+):([0-9a-f]{64}):(.*)$/is.exec(s);
+  const at = COORDINATE.exec(s);
   if (at) return encodeAddress({ kind: at[1], author: at[2], identifier: at[3], relays: "" }, (naddr) => ({
     type: "a tag",
     what: "Address of a replaceable event",
@@ -55,21 +107,13 @@ export function decodeEntity(input: string): Result<Decoded> | null {
 
   const code = CODE.exec(s)?.[0];
   if (!code) return { error: "nothing to decode here: paste an npub, nprofile, nevent, naddr or hex" };
-  // bech32 may be all upper case, as QR codes have it, but never mixed.
-  const lower = code === code.toUpperCase() ? code.toLowerCase() : code;
-  if (lower.startsWith("ncryptsec1")) {
+  if (/^ncryptsec1/i.test(code)) {
     return { ok: { type: "ncryptsec", what: "Secret key, locked with a password", fields: [], note: "Nothing inside can be read without the password, and nid doesn't ask for it." } };
   }
 
-  let d: ReturnType<typeof decode>;
-  try {
-    d = decode(lower);
-  } catch {
-    return { error: "not a valid code: it may be mistyped or cut short" };
-  }
-  // nostr-tools checks the lengths inside the longer forms, but not of these.
-  const bare = d.type === "nsec" ? d.data.length * 2 : typeof d.data === "string" ? d.data.length : 64;
-  if (bare !== 64) return { error: `not a valid ${d.type}: it holds the wrong number of bytes` };
+  const read = readCode(code)!;
+  if ("error" in read) return read;
+  const d = read.ok;
 
   switch (d.type) {
     case "npub":

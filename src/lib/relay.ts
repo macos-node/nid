@@ -237,6 +237,68 @@ export async function fetchLatest(
   return { event: best, answered, failed };
 }
 
+export type Filter = { ids?: string[]; kinds?: number[]; authors?: string[]; "#d"?: string[] };
+
+const matches = (ev: NostrEvent, f: Filter) =>
+  (!f.ids || f.ids.includes(ev.id)) &&
+  (!f.kinds || f.kinds.includes(ev.kind)) &&
+  (!f.authors || f.authors.includes(ev.pubkey)) &&
+  (!f["#d"] || f["#d"].includes(ev.tags.find((t) => t[0] === "d")?.[1] ?? ""));
+
+export type Answer = { url: string; status: "asking" | "answered" | "failed"; event?: NostrEvent; detail?: string };
+
+/**
+ * Ask one relay for the one event a filter names. What comes back is as the
+ * relay sent it, unchecked: the caller says whether it is sound. `parse` turns
+ * away anything that isn't shaped like an event.
+ */
+export function lookup(url: string, filter: Filter, parse: (raw: unknown) => NostrEvent | null, signal: AbortSignal): Promise<Answer> {
+  return new Promise((resolve) => {
+    let ws: WebSocket | null = null;
+    let event: NostrEvent | undefined;
+    let done = false;
+    const finish = (status: "answered" | "failed", detail?: string) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", stop);
+      try {
+        ws?.close();
+      } catch {
+        /* already closed */
+      }
+      // An event that did arrive counts, however the relay then behaved.
+      resolve(event ? { url, status: "answered", event } : { url, status, detail });
+    };
+    const stop = () => finish("failed", "stopped");
+    const timer = setTimeout(() => finish("failed", "no answer"), CONNECT_TIMEOUT);
+    signal.addEventListener("abort", stop);
+    if (signal.aborted) return stop();
+    try {
+      ws = new WebSocket(url);
+    } catch {
+      return finish("failed", "bad address");
+    }
+    ws.onopen = () => ws?.send(JSON.stringify(["REQ", "inspect", { ...filter, limit: 1 }]));
+    ws.onerror = () => finish("failed", "could not connect");
+    ws.onclose = () => finish("failed", "closed before answering");
+    ws.onmessage = (m) => {
+      let msg: unknown;
+      try {
+        msg = JSON.parse(m.data as string);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(msg) || msg[1] !== "inspect") return;
+      if (msg[0] === "EVENT") {
+        const ev = parse(msg[2]);
+        if (ev && matches(ev, filter) && isNewer(ev, event ?? null)) event = ev;
+      } else if (msg[0] === "EOSE") finish("answered");
+      else if (msg[0] === "CLOSED") finish("failed", String(msg[2] || "relay refused the request"));
+    };
+  });
+}
+
 /** NIP-01: later wins; on a tie, the lower id. */
 export function isNewer(a: NostrEvent, b: NostrEvent | null): boolean {
   return !b || a.created_at > b.created_at || (a.created_at === b.created_at && a.id < b.id);
