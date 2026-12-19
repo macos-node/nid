@@ -1,6 +1,6 @@
 [package]
 name = "nid"
-version = "0.1.0"
+version = "0.2.0"
 description = "Nostr identity tool for the n-suite: npub scan, event republisher, profile publisher"
 authors = ["macos-node"]
 edition = "2021"

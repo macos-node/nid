@@ -1,14 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-20)
 
-- New **tools** tab, for helpers when building Nostr apps. The first makes
-  throwaway keys: nsec, npub and hex, each with a copy button. Nothing is saved.
-- **Decode** reads an npub, nprofile, note, nevent, naddr, hex, or a link holding
-  one. **Encode** makes an nprofile, nevent or naddr, with relay hints.
-- **Inspect** takes an event as JSON, or fetches one by nevent, naddr or id. It
-  lays it out, says whether the id and signature hold up and if not what is
-  wrong, and shows which relays have it.
+A new **tools** tab, with helpers for building and testing Nostr apps. None of
+them use your stored keys.
+
+- **Throwaway keys**: an nsec, npub and hex, each with a copy button. Nothing is
+  saved.
+- **Decode** reads an npub, nprofile, note, nevent, naddr, `a` tag, hex, or a link
+  holding one. **Encode** makes an nprofile, nevent or naddr, with relay hints.
+- **Inspect** takes an event as JSON, or fetches one by nevent, naddr, `a` tag or
+  id. It lays it out, says whether the id and signature hold up and if not what
+  is wrong, and shows which relays have it.
+
+The tests pass on Linux, macOS and Windows. The tools tab has been used in the
+Linux app, not yet on macOS or Windows.
 
 ## 0.1.0 (2026-12-13)
 
