@@ -6,8 +6,8 @@ authoritative for anything shared across the suite.
 
 ## Shape
 
-- `src/sections/` — one file per tab. All three stay mounted so a blst run
-  survives a tab change.
+- `src/sections/` — one file per tab. All stay mounted so a blst run
+  survives a tab change. `ToolsSection` holds developer helpers, one panel each.
 - `src/lib/relay.ts` — all relay traffic, from the webview: `readRelay` (paged),
   `fetchLatest` (signature checked), `publishOne`, `Target` (long runs).
 - `src-tauri/src/` — `secrets.rs` (keychain), `store.rs` (npubs, relay lists),
@@ -17,6 +17,9 @@ authoritative for anything shared across the suite.
 
 - **No IPC command returns a secret key, and none signs an arbitrary event.**
   `sign_profile` assembles the kind 0 in Rust.
+- **Throwaway keys stay in the webview** (`lib/throwaway.ts`). They are the one
+  nsec a window may hold, because nid never stores them. Don't add an IPC command
+  for them, or a path from a stored key to the tools tab.
 - **Never publish a kind 0 that wasn't merged into the newest one found.** It is
   replaceable: a dropped field is deleted everywhere.
 - **Remote signing (nsign, approved in nbridge)** goes in as a third `Signer` in

@@ -11,8 +11,9 @@ import { TITLE, useTheme } from "./lib/theme";
 import { BlstSection, type BlastPreset } from "./sections/BlstSection";
 import { NprofileSection } from "./sections/NprofileSection";
 import { NpubSection } from "./sections/NpubSection";
+import { ToolsSection } from "./sections/ToolsSection";
 
-const TABS = ["npub", "blst", "nprofile"] as const;
+const TABS = ["npub", "blst", "nprofile", "tools"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_KEY = "nid.tab";
 
@@ -117,7 +118,7 @@ export default function App() {
         </div>
       )}
 
-      {/* All three stay mounted, so a republish run carries on while another tab is open. */}
+      {/* All of them stay mounted, so a republish run carries on while another tab is open. */}
       <main className="flex-1 overflow-y-auto">
         <div className="max-w-5xl mx-auto w-full px-6 py-6">
           <div hidden={tab !== "npub"}>
@@ -139,6 +140,9 @@ export default function App() {
           </div>
           <div hidden={tab !== "nprofile"}>
             <NprofileSection {...read} targets={relays.profileTargets} onTargets={(r) => setRelays({ profileTargets: r })} selected={active} identities={identities} colors={colors} onPublished={onPublished} />
+          </div>
+          <div hidden={tab !== "tools"}>
+            <ToolsSection colors={colors} />
           </div>
         </div>
       </main>

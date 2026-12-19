@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New **tools** tab, for helpers when building Nostr apps. The first makes
+  throwaway keys: nsec, npub and hex, each with a copy button. Nothing is saved.
+
 ## 0.1.0 (2026-12-13)
 
 First version: npub scan, blst republisher, nprofile publisher, and remembered
