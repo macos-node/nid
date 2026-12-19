@@ -4,6 +4,8 @@
 
 - New **tools** tab, for helpers when building Nostr apps. The first makes
   throwaway keys: nsec, npub and hex, each with a copy button. Nothing is saved.
+- **Decode** reads an npub, nprofile, note, nevent, naddr, hex, or a link holding
+  one. **Encode** makes an nprofile, nevent or naddr, with relay hints.
 
 ## 0.1.0 (2026-12-13)
 

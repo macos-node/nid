@@ -1,6 +1,7 @@
 // tools: small helpers for building and testing Nostr apps. One panel per tool.
 import { useState } from "react";
 import { BTN, BTN_PRIMARY, CopyButton, HeaderCard, Section } from "../components/ui";
+import { DecodePanel, EncodePanel } from "./CodesPanel";
 import { makeThrowaway, type ThrowawayKey } from "../lib/throwaway";
 
 export function ToolsSection({ colors }: { colors: [string, string] }) {
@@ -10,6 +11,10 @@ export function ToolsSection({ colors }: { colors: [string, string] }) {
         <p className="px-3 py-2 font-mono text-[10px] text-muted-foreground/80">Helpers for building and testing Nostr apps. Nothing here uses your stored keys.</p>
       </HeaderCard>
       <ThrowawayKeys />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <DecodePanel />
+        <EncodePanel />
+      </div>
     </div>
   );
 }

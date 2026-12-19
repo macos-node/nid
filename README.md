@@ -11,7 +11,7 @@ adds a profile publisher.
 | **npub** | Looks up a profile and counts every event each relay holds for it, by kind | no |
 | **blst** | Republishes those events from the source relays to the target relays, filtered by kind | no |
 | **nprofile** | Retrieves a profile, edits its picture, description and url, and publishes it | to edit; republishing unchanged needs none |
-| **tools** | Makes throwaway keys for testing other apps | no |
+| **tools** | Makes throwaway keys for testing other apps, and decodes and encodes nprofile, nevent and naddr codes | no |
 
 **Keys** (top right) lists remembered npubs. Choosing one fills in npub,
 blst and nprofile. An npub can be remembered on its own, or with its nsec, which is stored
